@@ -8,6 +8,7 @@ const {
   getResumeById,
   reparseResumeById,
 } = require("../controllers/resumeController");
+const authenticate = require("../middleware/auth.middleware");
 
 const router = express.Router();
 
@@ -28,8 +29,8 @@ router.post(
   memoryUpload.single("resume"),
   parseAndSaveResume
 );
-router.get("/history", getResumeHistory);
-router.get("/history/:id", getResumeById);
+router.get("/history", authenticate, getResumeHistory);
+router.get("/history/:id", authenticate, getResumeById);
 router.post("/reparse/:id", reparseResumeById);
 
 module.exports = router;
