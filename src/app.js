@@ -10,13 +10,18 @@ const { generalLimiter } = require("./middleware/rateLimiter");
 
 const app = express();
 
+// Allow all origins (*). Using origin: true because browsers block
+// Access-Control-Allow-Origin: * when credentials (cookies) are enabled.
+const corsOptions = {
+  origin: true,
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+};
+
 app.use(helmet());
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL || "http://localhost:3000",
-    credentials: true,
-  })
-);
+app.use(cors(corsOptions));
+app.options(/.*/, cors(corsOptions));
 app.use(express.json());
 app.use(cookieParser());
 app.use(generalLimiter);

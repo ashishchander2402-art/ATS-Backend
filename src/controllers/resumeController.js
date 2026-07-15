@@ -114,7 +114,7 @@ const parseAndSaveResume = async (req, res) => {
     const cloudinaryFile =
       await uploadResumeToCloudinary(req.file);
 
-    const savedResume = await Resume.create({
+    const resumeData = {
       resume_file: {
         url: cloudinaryFile.secure_url,
         public_id: cloudinaryFile.public_id,
@@ -125,12 +125,19 @@ const parseAndSaveResume = async (req, res) => {
       job_description: jobDescription.trim(),
       extracted_text: resumeText,
       ai_response: analysis,
-    });
+    };
+
+    if (req.user?.userId) {
+      resumeData.userId = req.user.userId;
+    }
+
+    const savedResume = await Resume.create(resumeData);
 
     return res.status(201).json({
       success: true,
-      message:
-        "Resume analyzed against JD and saved successfully",
+      message: req.user?.userId
+        ? "Resume analyzed and saved to your account"
+        : "Resume analyzed against JD and saved successfully",
       data: formatResumeResponse(savedResume),
     });
   } catch (error) {
@@ -144,10 +151,12 @@ const parseAndSaveResume = async (req, res) => {
 
 const getResumeHistory = async (req, res) => {
   try {
-    const resumes = await Resume.find({})
+    const resumes = await Resume.find({
+      userId: req.user.userId,
+    })
       .sort({ createdAt: -1 })
       .select(
-        "_id resume_file job_description ai_response createdAt updatedAt"
+        "_id userId resume_file job_description ai_response createdAt updatedAt"
       );
 
     return res.status(200).json({
@@ -164,11 +173,38 @@ const getResumeHistory = async (req, res) => {
   }
 };
 
+/**
+ * Public: return all saved resume parse results (no auth required).
+ */
+const getAllParsedResumes = async (req, res) => {
+  try {
+    const resumes = await Resume.find({})
+      .sort({ createdAt: -1 })
+      .select(
+        "_id userId resume_file job_description ai_response createdAt updatedAt"
+      );
+
+    return res.status(200).json({
+      success: true,
+      message: "All resume parsed data fetched successfully",
+      count: resumes.length,
+      data: resumes.map(formatResumeResponse),
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 const getResumeById = async (req, res) => {
   try {
-    const resume = await Resume.findById(
-      req.params.id
-    );
+    const resume = await Resume.findOne({
+      _id: req.params.id,
+      userId: req.user.userId,
+    });
 
     if (!resume) {
       return res.status(404).json({
@@ -246,6 +282,7 @@ module.exports = {
   parseResume,
   parseAndSaveResume,
   getResumeHistory,
+  getAllParsedResumes,
   getResumeById,
   reparseResumeById,
 };
