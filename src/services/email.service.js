@@ -69,7 +69,7 @@ const verifyEmailConnection = async () => {
 };
 
 const sendPasswordResetEmail = async (email, resetToken) => {
-  const resetUrl = `${mailConfig.clientUrl}/reset-password?token=${resetToken}`;
+  const resetUrl = `${mailConfig.clientUrl}/newpassword?token=${resetToken}`;
 
   if (!mailConfig.isConfigured) {
     if (process.env.NODE_ENV !== "production") {
