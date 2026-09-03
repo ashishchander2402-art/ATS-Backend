@@ -30,6 +30,10 @@ app.get("/", (req, res) => {
   res.send("Resume Parser API Running");
 });
 
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok" });
+});
+
 app.use("/api/auth", authRoutes);
 app.use("/api/resume", resumeRoutes);
 
